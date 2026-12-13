@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ASPECTS, createBlurredBackground, drawFrame, rotationPeriod } from './render';
 import { pickVideoFormat, recordCanvas } from './video';
+import { notifyVideoCreated } from './notify';
 import { DownloadIcon, VideoIcon } from './icons';
 import { LengthPicker, ShapePicker } from './Choices';
 
@@ -95,6 +96,7 @@ export default function Player({ src, onReplace, onRemove }) {
         url: URL.createObjectURL(blob),
         filename: `vinspin-${length}s-${aspect.id}.${format.extension}`,
       });
+      notifyVideoCreated({ shape: aspect.id, length, format: format.extension });
     } catch (err) {
       if (hidden) setError('Recording stopped because the tab was hidden. Keep VinSpin on screen while it records.');
       else if (err?.name !== 'AbortError') setError('Recording failed. Please try again, or try another browser.');

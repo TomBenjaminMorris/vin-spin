@@ -26,7 +26,7 @@ export const FAQ = [
   {
     question: 'Is my artwork uploaded anywhere?',
     answer:
-      'No. Your image is read and animated entirely in your browser. It is never sent to a server, and the video is made on your device.',
+      'No. Your image is read and animated entirely in your browser. It is never sent to a server, and the video is made on your device. When you create a video, VinSpin notes only its shape, length and format, with nothing about you or your artwork.',
   },
   {
     question: 'What sizes and formats are the videos?',

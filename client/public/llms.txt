@@ -1,6 +1,6 @@
 # VinSpin
 
-> VinSpin (https://www.vinsp.in/) is a free web tool that turns a musician's cover art into a looping video of a spinning vinyl record, for posting on social media. It needs no account, adds no watermark, and runs entirely in the browser: the artwork is never uploaded.
+> VinSpin (https://www.vinsp.in/) is a free web tool that turns a musician's cover art into a looping video of a spinning vinyl record, for posting on social media. It needs no account, adds no watermark, and runs entirely in the browser: the artwork is never uploaded. When a video is created, only its shape, length and format are recorded.
 
 ## What it does
 
