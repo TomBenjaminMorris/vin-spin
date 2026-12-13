@@ -3,7 +3,7 @@
 // nothing about the visitor or their artwork.
 
 // The `video_created_endpoint` Terraform output. Empty means notifications are off.
-export const VIDEO_CREATED_URL = '';
+export const VIDEO_CREATED_URL = 'https://v0f6vb8x10.execute-api.eu-west-1.amazonaws.com/videos';
 
 export function notifyVideoCreated(details, url = VIDEO_CREATED_URL) {
   if (!url || !import.meta.env.PROD || typeof navigator.sendBeacon !== 'function') return;
