@@ -1,0 +1,180 @@
+import { useEffect, useRef, useState } from 'react';
+import { ASPECTS, createBlurredBackground, drawFrame, rotationPeriod } from './render';
+import { pickVideoFormat, recordCanvas } from './video';
+import { DownloadIcon, VideoIcon } from './icons';
+import { LengthPicker, ShapePicker } from './Choices';
+
+export const LENGTHS = [5, 10, 15, 30, 60]; // seconds
+const DEFAULT_LENGTH = 10;
+const DEFAULT_ASPECT = '9x16'; // Reels, TikTok and Stories
+
+export default function Player({ src, onReplace, onRemove }) {
+  const canvasRef = useRef(null);
+  const [image, setImage] = useState(null);
+  const [format] = useState(pickVideoFormat);
+  const [length, setLength] = useState(DEFAULT_LENGTH);
+  const [aspectId, setAspectId] = useState(DEFAULT_ASPECT);
+  const aspect = ASPECTS.find((a) => a.id === aspectId);
+  const [recording, setRecording] = useState(false);
+  const [video, setVideo] = useState(null); // { url, filename, length }
+  const [error, setError] = useState('');
+  const abortRef = useRef(null);
+
+  // The preview spins at the same speed the video will, so read the period on every frame.
+  const periodRef = useRef(rotationPeriod(DEFAULT_LENGTH * 1000));
+  periodRef.current = rotationPeriod(length * 1000);
+
+  useEffect(() => {
+    let cancelled = false;
+    const img = new Image();
+    img.onload = () => {
+      if (!cancelled) setImage(img);
+    };
+    img.onerror = () => {
+      if (!cancelled) setError('That image could not be read. Try a PNG or JPEG.');
+    };
+    img.src = src;
+    return () => {
+      cancelled = true;
+    };
+  }, [src]);
+
+  useEffect(() => {
+    const ctx = canvasRef.current?.getContext('2d');
+    if (!ctx || !image) return undefined;
+
+    const background = createBlurredBackground(image);
+    // Angle is accumulated rather than computed from start time, so changing speed doesn't jump.
+    let angle = 0;
+    let last = performance.now();
+    let frame;
+    const tick = (now) => {
+      angle += ((now - last) / periodRef.current) * Math.PI * 2;
+      last = now;
+      drawFrame(ctx, image, background, angle);
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [image]);
+
+  useEffect(() => () => video && URL.revokeObjectURL(video.url), [video]);
+  useEffect(() => () => abortRef.current?.abort(), []);
+
+  // A download made with the old settings would be misleading, so drop it.
+  function chooseLength(seconds) {
+    setLength(seconds);
+    setVideo(null);
+  }
+
+  function chooseAspect(id) {
+    setAspectId(id);
+    setVideo(null);
+  }
+
+  async function exportVideo() {
+    setError('');
+    setVideo(null);
+    setRecording(true);
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    // Browsers stop drawing in hidden tabs, which would leave a short or frozen video.
+    let hidden = false;
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        hidden = true;
+        controller.abort();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    try {
+      const blob = await recordCanvas(canvasRef.current, format, length * 1000, controller.signal);
+      setVideo({
+        url: URL.createObjectURL(blob),
+        filename: `vinspin-${length}s-${aspect.id}.${format.extension}`,
+      });
+    } catch (err) {
+      if (hidden) setError('Recording stopped because the tab was hidden. Keep VinSpin on screen while it records.');
+      else if (err?.name !== 'AbortError') setError('Recording failed. Please try again, or try another browser.');
+    } finally {
+      document.removeEventListener('visibilitychange', onVisibility);
+      abortRef.current = null;
+      setRecording(false);
+    }
+  }
+
+  const extension = format?.extension.toUpperCase();
+
+  return (
+    <div className="player" style={{ '--ratio': aspect.width / aspect.height }}>
+      <div className="preview-box">
+        <div className="preview-frame">
+          <canvas
+            ref={canvasRef}
+            width={aspect.width}
+            height={aspect.height}
+            className="preview"
+            role="img"
+            aria-label="Animated preview of your cover art on a spinning record"
+          />
+        </div>
+      </div>
+
+      <aside className="panel" aria-label="Video settings">
+        <ShapePicker aspects={ASPECTS} value={aspectId} onChange={chooseAspect} disabled={recording} />
+        {format && <LengthPicker lengths={LENGTHS} value={length} onChange={chooseLength} disabled={recording} />}
+
+        <div className="panel-actions">
+          {recording && (
+            <>
+              <div className="recording" role="status">
+                <span className="recording-label">Recording {length}s video…</span>
+                <span className="progress" style={{ animationDuration: `${length}s` }} />
+              </div>
+              <button className="button ghost" onClick={() => abortRef.current?.abort()}>
+                Cancel
+              </button>
+            </>
+          )}
+          {!recording && video && (
+            <>
+              <a className="button primary" href={video.url} download={video.filename}>
+                {DownloadIcon}
+                Download {extension}
+              </a>
+              <button className="button ghost" onClick={exportVideo}>
+                Record again
+              </button>
+            </>
+          )}
+          {!recording && !video && format && (
+            <button className="button primary" onClick={exportVideo} disabled={!image}>
+              {VideoIcon}
+              Create {length}s video
+            </button>
+          )}
+          {!format && <p className="message">This browser can’t record video. Try Chrome or Safari.</p>}
+          {format?.extension === 'webm' && (
+            <p className="message">This browser saves WebM, which Instagram doesn’t accept. Use Chrome or Safari for MP4.</p>
+          )}
+          {error && (
+            <p className="message error" role="alert">
+              {error}
+            </p>
+          )}
+        </div>
+
+        <div className="panel-image">
+          <button className="button ghost" onClick={onReplace} disabled={recording}>
+            Change image
+          </button>
+          <button className="button ghost" onClick={onRemove} disabled={recording}>
+            Remove
+          </button>
+        </div>
+      </aside>
+    </div>
+  );
+}

@@ -6,31 +6,49 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 VinSpin (https://www.vinsp.in) helps musicians make spinning-vinyl animations of their cover art for social media. The repo holds two independent parts:
 
-- `client/`: a Create React App SPA (React 17, `react-scripts` 4.0.3).
+- `client/`: a Vite + React 18 SPA.
 - `terraform/`: AWS infrastructure for hosting it (S3, CloudFront, ACM, Route53, IAM).
 
 ## Client
 
-Run commands from `client/`:
+Run commands from `client/` (npm only; `package-lock.json` is the one lockfile):
 
 ```sh
 npm install
-npm start                      # dev server
-npm run build                  # production build into client/build
-npm test                       # Jest in watch mode
-CI=true npm test               # single run
-npm test -- -t "test name"     # one test by name
+npm run dev                         # dev server on http://localhost:3000
+npm run build                       # production build into client/build, then pre-render (see below)
+npx vite preview --port 4173        # serve the production build locally
+npm test                            # Vitest, single run
+npm run test:watch                  # Vitest, watch mode
+npx vitest run -t "test name"       # one test by name
+sh scripts/render-brand.sh          # regenerate favicon, app icons and og-image.png (macOS + Chrome)
 ```
 
-Both `package-lock.json` and `yarn.lock` are committed. ESLint uses CRA's built-in `react-app` config; there is no separate lint script.
+There is no lint script.
 
-`react-scripts` 4 may fail on Node 17+ with an OpenSSL error; use `NODE_OPTIONS=--openssl-legacy-provider` or an older Node if so.
+### Search and AI discoverability
+
+- **Pre-rendering:** `npm run build` also builds `src/entry-server.jsx` for Node and runs `scripts/prerender.js`, which renders the landing page into `build/index.html` (replacing `<!--app-html-->`) and adds JSON-LD (`WebApplication` + `FAQPage`) at `<!--app-head-->`. Most AI crawlers don't run JavaScript, so without this they'd see an empty page. `main.jsx` hydrates when the root already has content and renders from scratch otherwise (the dev server serves the bare template). Anything rendered on the landing page must give the same output on the server and in the browser: no `window`/`document` during render.
+- **Copy:** the landing-page "How it works" and FAQ text lives in `src/content.js`; the JSON-LD FAQ is generated from it, so edit it there only. Keep claims in sync with what the app really does (shapes, lengths, formats, privacy).
+- **Static files** in `public/`: `robots.txt` (allows all crawlers, points at the sitemap), `sitemap.xml` (update `lastmod` when the page changes meaningfully), `llms.txt` (plain summary for AI tools; keep it in step with `content.js`), icons and `og-image.png`. The canonical URL is `https://www.vinsp.in/`; the apex domain 301-redirects there.
+- Brand image sources are in `scripts/brand/` (`icon.svg`, `og-image.html`).
+
+**Node 16 constraint:** the shared deploy workflow builds on Node 16, so Vite is held at 4.x, Vitest at 0.34 and jsdom at 22. Do not upgrade these until that workflow moves to a newer Node. The build output folder is set to `build/` in `vite.config.js` because the workflow syncs `client/build/` to S3. `npm audit` findings in Vite, esbuild and Vitest come from this pin; they affect the dev server and test runner, not the shipped static files.
 
 ### Architecture
 
-The whole app is `client/src/App.js`. It uses `react-images-uploading` to read the uploaded image into a data URL held in state, nothing is sent to a server. That data URL is set as a CSS `background-image` on three elements: a blurred full-page background, a static cover, and the vinyl disc (`.inner`). The spin is pure CSS (`@keyframes spin` in `App.css`, 7s linear loop). The footer holds inline SVG icons linking to social and donation pages.
+Everything happens in the browser; nothing is uploaded.
 
-`src/App.test.js` is the unchanged CRA boilerplate test (looks for "learn react") and fails against the current app.
+- `App.jsx` holds the chosen file as an object URL (revoked when replaced or removed) and handles the file picker, page-wide drag and drop, and the upload/preview switch. It also draws a CSS-blurred page backdrop from the image.
+- `Player.jsx` loads the image and runs a `requestAnimationFrame` loop that draws onto a `<canvas>` sized to the chosen shape. It holds the shape and length choices (`Choices.jsx`: shape tiles and a length bar, built on real radio inputs) and runs the export. On screens 1100px and wider the preview is centred on the page in a three-column grid with the settings panel in the right column; below that the panel stacks underneath. The preview lives in a fixed square stage so changing shape never moves the panel.
+- `render.js` `drawFrame()` is the single source of the visual: blurred background, record with grooves and sheen, rotating label, sleeve. `layout()` derives every size from the canvas dimensions, so one function serves all `ASPECTS` (1:1, 4:5, 9:16, 16:9). Artwork is centre-cropped to a square. The same canvas is both the on-screen preview and what gets recorded, so the export always matches the preview.
+- A clip must hold whole turns to loop without a jump, so `rotationPeriod()` nudges the speed to fit the chosen length (target `ROTATION_MS`, 7s per turn). The preview spins at that same speed; its angle is accumulated per frame so changing speed doesn't jump.
+- `video.js` records the canvas in real time with `captureStream` + `MediaRecorder`. It prefers MP4 (Chrome 126+, Safari) and falls back to WebM (Firefox), which Instagram rejects; the UI warns in that case. Recording is cancellable via an `AbortSignal`, and `Player` aborts it if the tab is hidden, because browsers stop drawing hidden tabs.
+- Known limitation: `MediaRecorder` drops the first few hundred milliseconds while its encoder starts, so clips come out slightly short of whole turns and the loop point has a small jump. Fixing that needs frame-by-frame encoding (WebCodecs `VideoEncoder` plus an MP4 muxer).
+- `Footer.jsx` lists the social and donation links; the SVGs live in `icons.jsx`.
+- During development, Fast Refresh re-runs `App`'s cleanup and revokes the image's object URL, which can show "That image could not be read" after an edit. Reload the page; it does not happen in normal use.
+
+jsdom has no canvas, so `src/setupTests.js` stubs `getContext` (returns `null`) and `URL.createObjectURL`. Components must tolerate a null context. `@testing-library/dom` is pinned to v9 in devDependencies so `user-event` shares React Testing Library's copy; two copies cause `act(...)` warnings.
 
 ## Infrastructure
 

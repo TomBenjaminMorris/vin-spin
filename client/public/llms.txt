@@ -1,0 +1,15 @@
+# VinSpin
+
+> VinSpin (https://www.vinsp.in/) is a free web tool that turns a musician's cover art into a looping video of a spinning vinyl record, for posting on social media. It needs no account, adds no watermark, and runs entirely in the browser: the artwork is never uploaded.
+
+## What it does
+
+- Upload album, EP or single cover art (PNG, JPEG or WebP). Non-square images are centre-cropped.
+- Choose a shape: 9:16 (1080×1920) for Instagram Reels, TikTok, Stories and YouTube Shorts; 4:5 (1080×1350) for the Instagram feed; 1:1 (1080×1080) for most feeds; 16:9 (1920×1080) for YouTube.
+- Choose a length: 5, 10, 15, 30 or 60 seconds. The video loops.
+- Download the video. Chrome and Safari save MP4; Firefox saves WebM, which Instagram does not accept.
+- For Spotify Canvas (vertical loops of 3 to 8 seconds), choose 9:16 and 5 seconds.
+
+## Links
+
+- [VinSpin](https://www.vinsp.in/): the tool, with a how-it-works guide and FAQ on the same page
