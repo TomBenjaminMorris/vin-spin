@@ -54,7 +54,16 @@ jsdom has no canvas, so `src/setupTests.js` stubs `getContext` (returns `null`) 
 
 - `terraform/main.tf` wraps the private module `git@github.com:TomBenjaminMorris/tf-modules.git//static-website` (pinned by tag `ref=static-website-v0.0.12`). Bumping that ref is how infra changes are usually made. `terraform init` needs SSH access to that repo.
 - State lives in S3 bucket `tbm-tf-state-bucket`, key `vinsp.in`, region `eu-west-1`. The AWS provider is also `eu-west-1`, while CI workflows pass `eu-west-2` as their default region.
-- `terraform/iam.tf` defines `github-actions-role-vinspin`, the OIDC role GitHub Actions assumes (restricted to `repo:TomBenjaminMorris/vin-spin:*`).
+- `terraform/iam.tf` defines `github-actions-role-vinspin`, the OIDC role GitHub Actions assumes (restricted to `repo:TomBenjaminMorris/vin-spin:*`). Any new AWS service Terraform manages needs its policy added here first, or the CI apply fails.
+- Providers are locked for `linux_amd64` (CI) and `darwin_amd64` only: the module's old `hashicorp/template` provider has no `darwin_arm64` build, so `terraform providers lock` must not include that platform.
+
+### "Video created" email notifications
+
+`terraform/notifications.tf`: the site's `client/src/notify.js` sends a beacon (`{shape, length, format}` only) to an HTTP API route `POST /videos`, which invokes the Lambda in `terraform/lambda/video-created/index.mjs`; it validates the body and publishes to the SNS topic `vinspin-video-created`, which emails the owner. The endpoint URL is hardcoded in `notify.js` (Terraform output `video_created_endpoint`); if the API is ever recreated, update it there.
+
+- The email subscription is **not** in Terraform, because this repo is public. Manage it with `aws sns subscribe` / the SNS console in `eu-west-1`.
+- Flood guards: API Gateway throttling (1 request/s, burst 5) and a 30-emails-an-hour cap per Lambda instance. Do not add `reserved_concurrent_executions`: the account's Lambda concurrency limit is 10 and AWS keeps 10 unreserved, so the apply fails.
+- The site's privacy FAQ (`client/src/content.js`) and `llms.txt` say exactly what is recorded; keep them accurate if the payload changes.
 
 ## CI/CD
 
