@@ -29,6 +29,11 @@ resource "aws_iam_role" "github_actions_role" {
     "arn:aws:iam::aws:policy/AmazonRoute53FullAccess",
     "arn:aws:iam::aws:policy/IAMFullAccess",
     "arn:aws:iam::aws:policy/AWSCertificateManagerFullAccess",
+    # For the "video created" notifications (notifications.tf)
+    "arn:aws:iam::aws:policy/AWSLambda_FullAccess",
+    "arn:aws:iam::aws:policy/AmazonAPIGatewayAdministrator",
+    "arn:aws:iam::aws:policy/AmazonSNSFullAccess",
+    "arn:aws:iam::aws:policy/CloudWatchLogsFullAccess",
   ]
   max_session_duration = 3600
   path                 = "/"

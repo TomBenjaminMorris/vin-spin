@@ -10,6 +10,14 @@ terraform {
       source  = "hashicorp/aws"
       version = "~> 5.31.0"
     }
+    archive = {
+      source  = "hashicorp/archive"
+      version = "~> 2.4"
+    }
+    time = {
+      source  = "hashicorp/time"
+      version = "~> 0.9"
+    }
   }
 
   required_version = ">= 0.14.0"
