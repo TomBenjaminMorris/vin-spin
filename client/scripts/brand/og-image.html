@@ -1,0 +1,38 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    position: relative; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #f4f4f5;
+    background: radial-gradient(900px 500px at 85% 40%, rgba(123, 44, 191, 0.45), transparent 70%),
+                radial-gradient(700px 400px at 10% 0%, rgba(20, 184, 166, 0.22), transparent 70%), #0e0f11;
+  }
+  .text { position: absolute; left: 72px; top: 0; bottom: 0; width: 560px; display: flex; flex-direction: column; justify-content: center; }
+  .brand { display: flex; align-items: center; gap: 14px; font-size: 34px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 36px; }
+  .brand img { width: 52px; height: 52px; }
+  h1 { margin: 0; font-size: 62px; line-height: 1.05; letter-spacing: -0.035em; }
+  p { margin: 28px 0 0; font-size: 26px; color: #a1a1aa; }
+  .url { position: absolute; left: 72px; bottom: 44px; font-size: 22px; color: #14b8a6; font-weight: 600; }
+  .art { position: absolute; left: 640px; top: 135px; }
+  .record { position: absolute; left: 190px; top: 10px; width: 340px; height: 340px; border-radius: 50%;
+    background: conic-gradient(from -45deg, transparent 0 4%, rgba(255,255,255,.10) 8%, transparent 14% 50%, rgba(255,255,255,.07) 58%, transparent 64%),
+                repeating-radial-gradient(circle, #0a0a0a 0 2px, #141414 2px 4px), #080808;
+    box-shadow: 10px 20px 50px rgba(0,0,0,.6); }
+  .label { position: absolute; left: 50%; top: 50%; width: 112px; height: 112px; margin: -56px; border-radius: 50%;
+    background: linear-gradient(135deg, #ff4d6d, #7b2cbf 60%, #10002b); }
+  .label::after { content: ''; position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px; border-radius: 50%; background: #080808; }
+  .sleeve { position: absolute; left: 0; top: 0; width: 360px; height: 360px; overflow: hidden;
+    background: radial-gradient(circle at 30% 30%, #ff4d6d, #7b2cbf 55%, #10002b); box-shadow: 10px 20px 50px rgba(0,0,0,.6); }
+  .sleeve svg { position: absolute; inset: 0; }
+</style></head>
+<body>
+  <div class="text">
+    <div class="brand"><img src="icon.svg" alt="">VinSpin</div>
+    <h1>Turn your cover art into a spinning vinyl video</h1>
+    <p>Free · No sign-up · Nothing is uploaded</p>
+  </div>
+  <div class="url">www.vinsp.in</div>
+  <div class="art">
+    <div class="record"><div class="label"></div></div>
+    <div class="sleeve"><svg viewBox="0 0 360 360"><path d="M0 270 C90 230 150 170 210 160 C260 170 300 190 360 185 L360 360 L0 360 Z" fill="#10002b" fill-opacity=".75"/></svg></div>
+  </div>
+</body></html>

@@ -1,3 +1,6 @@
-# https://www.robotstxt.org/robotstxt.html
+# All crawlers are welcome, including search engines and AI assistants
+# (Googlebot, Bingbot, GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot and others).
 User-agent: *
-Disallow:
+Allow: /
+
+Sitemap: https://www.vinsp.in/sitemap.xml
