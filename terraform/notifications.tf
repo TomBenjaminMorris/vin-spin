@@ -79,8 +79,7 @@ resource "aws_lambda_function" "video_created" {
   timeout          = 5
   memory_size      = 128
 
-  # One instance at most, so the in-function hourly email cap holds.
-  reserved_concurrent_executions = 1
+  # No reserved concurrency: this account's limit is 10, the minimum AWS keeps unreserved.
 
   environment {
     variables = {

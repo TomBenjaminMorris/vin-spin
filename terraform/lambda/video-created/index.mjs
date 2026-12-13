@@ -9,8 +9,9 @@ const SHAPES = { '1x1': '1:1 square', '4x5': '4:5 portrait', '9x16': '9:16 verti
 const LENGTHS = new Set([5, 10, 15, 30, 60]);
 const FORMATS = new Set(['mp4', 'webm']);
 
-// Flood guard on top of API Gateway throttling. Reserved concurrency is 1, so this
-// counter is effectively global (it resets if AWS recycles the instance).
+// Flood guard on top of API Gateway throttling (1 request/s, burst 5). The counter lives
+// in each running instance; at that rate one instance usually serves everything, and a
+// burst can start at most a few, so the worst case stays at a few times this cap.
 const MAX_EMAILS_PER_HOUR = 30;
 let windowStart = Date.now();
 let sentThisWindow = 0;
