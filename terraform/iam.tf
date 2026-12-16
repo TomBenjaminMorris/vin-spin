@@ -38,3 +38,18 @@ resource "aws_iam_role" "github_actions_role" {
   max_session_duration = 3600
   path                 = "/"
 }
+
+# For the daily summary email (notifications.tf). Inline rather than more managed policies,
+# because a role can hold at most 10 managed policies by default.
+resource "aws_iam_role_policy" "github_actions_daily_summary" {
+  name = "daily-summary"
+  role = aws_iam_role.github_actions_role.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = ["dynamodb:*", "ses:*", "events:*"]
+      Resource = "*"
+    }]
+  })
+}

@@ -57,12 +57,14 @@ jsdom has no canvas, so `src/setupTests.js` stubs `getContext` (returns `null`) 
 - `terraform/iam.tf` defines `github-actions-role-vinspin`, the OIDC role GitHub Actions assumes (restricted to `repo:TomBenjaminMorris/vin-spin:*`). Any new AWS service Terraform manages needs its policy added here first, or the CI apply fails.
 - Providers are locked for `linux_amd64` (CI) and `darwin_amd64` only: the module's old `hashicorp/template` provider has no `darwin_arm64` build, so `terraform providers lock` must not include that platform.
 
-### "Video created" email notifications
+### Daily summary email
 
-`terraform/notifications.tf`: the site's `client/src/notify.js` sends a beacon (`{shape, length, format}` only) to an HTTP API route `POST /videos`, which invokes the Lambda in `terraform/lambda/video-created/index.mjs`; it validates the body and publishes to the SNS topic `vinspin-video-created`, which emails the owner. The endpoint URL is hardcoded in `notify.js` (Terraform output `video_created_endpoint`); if the API is ever recreated, update it there.
+`terraform/notifications.tf`: the site's `client/src/notify.js` sends a beacon (`{shape, length, format}` only) to an HTTP API route `POST /videos`. The Lambda in `terraform/lambda/video-created/index.mjs` validates it and stores it in the DynamoDB table `vinspin-videos` (keyed by UK day, expires after 30 days). Every day at 07:00 UTC an EventBridge rule runs `terraform/lambda/daily-summary/`, which reads the previous UK day plus the six before it and sends an HTML email through SES from `summary@vinsp.in` (DKIM records for vinsp.in are in Terraform). Days with no videos send nothing. The endpoint URL is hardcoded in `notify.js` (Terraform output `video_created_endpoint`); if the API is ever recreated, update it there.
 
-- The email subscription is **not** in Terraform, because this repo is public. Manage it with `aws sns subscribe` / the SNS console in `eu-west-1`.
-- Flood guards: API Gateway throttling (1 request/s, burst 5) and a 30-emails-an-hour cap per Lambda instance. Do not add `reserved_concurrent_executions`: the account's Lambda concurrency limit is 10 and AWS keeps 10 unreserved, so the apply fails.
+- The email template is `daily-summary/email.mjs` (tables and inline styles, for email clients). Preview it with `node terraform/lambda/daily-summary/preview.mjs > preview.html`. To resend a day, invoke `vinspin-daily-summary` with `{"day": "YYYY-MM-DD"}`.
+- The recipient is **not** in Terraform, because this repo is public. It lives in the SSM parameter `/vinspin/summary-recipient` (`eu-west-1`), set by hand. SES is in sandbox mode, so the recipient must also be a verified SES identity.
+- The CI role's permissions for DynamoDB, SES and EventBridge are an inline policy in `iam.tf`, because the role already has 9 of the 10 managed policies allowed by default.
+- Flood guard: API Gateway throttling (1 request/s, burst 5). Do not add `reserved_concurrent_executions`: the account's Lambda concurrency limit is 10 and AWS keeps 10 unreserved, so the apply fails.
 - The site's privacy FAQ (`client/src/content.js`) and `llms.txt` say exactly what is recorded; keep them accurate if the payload changes.
 
 ## CI/CD
