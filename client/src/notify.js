@@ -1,4 +1,4 @@
-// Tells the VinSpin backend that a video was created, which emails the site owner
+// Tells the VinSpin backend that a video was created, for the owner's daily summary email
 // (terraform/notifications.tf). Only the video's shape, length and format are sent:
 // nothing about the visitor or their artwork.
 

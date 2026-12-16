@@ -1,20 +1,20 @@
-// Receives a "video created" event from the VinSpin site and emails the owner via SNS.
-// The request carries only the video's shape, length and format: nothing about the visitor
-// or their artwork.
-import { SNSClient, PublishCommand } from '@aws-sdk/client-sns';
+// Records a "video created" event from the VinSpin site for the daily summary email
+// (lambda/daily-summary). The request carries only the video's shape, length and format:
+// nothing about the visitor or their artwork.
+import { DynamoDBClient, PutItemCommand } from '@aws-sdk/client-dynamodb';
+import { randomUUID } from 'node:crypto';
 
-const sns = new SNSClient({});
+const db = new DynamoDBClient({});
 
-const SHAPES = { '1x1': '1:1 square', '4x5': '4:5 portrait', '9x16': '9:16 vertical', '16x9': '16:9 landscape' };
+const SHAPES = new Set(['1x1', '4x5', '9x16', '16x9']);
 const LENGTHS = new Set([5, 10, 15, 30, 60]);
 const FORMATS = new Set(['mp4', 'webm']);
 
-// Flood guard on top of API Gateway throttling (1 request/s, burst 5). The counter lives
-// in each running instance; at that rate one instance usually serves everything, and a
-// burst can start at most a few, so the worst case stays at a few times this cap.
-const MAX_EMAILS_PER_HOUR = 30;
-let windowStart = Date.now();
-let sentThisWindow = 0;
+// Records are only needed for the summary and its 7-day chart.
+const KEEP_DAYS = 30;
+
+// Days are UK days, so "yesterday" in the summary means what the owner expects.
+const ukDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' });
 
 function parse(event) {
   const raw = event.isBase64Encoded ? Buffer.from(event.body ?? '', 'base64').toString('utf8') : event.body;
@@ -26,35 +26,23 @@ function parse(event) {
 }
 
 export const handler = async (event) => {
-  const body = parse(event);
-  const { shape, length, format } = body ?? {};
-  if (!(shape in SHAPES) || !LENGTHS.has(length) || !FORMATS.has(format)) {
+  const { shape, length, format } = parse(event) ?? {};
+  if (!SHAPES.has(shape) || !LENGTHS.has(length) || !FORMATS.has(format)) {
     return { statusCode: 400 };
   }
 
-  const now = Date.now();
-  if (now - windowStart > 60 * 60 * 1000) {
-    windowStart = now;
-    sentThisWindow = 0;
-  }
-  if (sentThisWindow >= MAX_EMAILS_PER_HOUR) {
-    console.warn('Hourly email cap reached; dropping notification');
-    return { statusCode: 429 };
-  }
-  sentThisWindow += 1;
-
-  await sns.send(
-    new PublishCommand({
-      TopicArn: process.env.TOPIC_ARN,
-      Subject: 'VinSpin: someone created a video',
-      Message: [
-        'Someone just created a video on VinSpin (https://www.vinsp.in/).',
-        '',
-        `Shape:  ${SHAPES[shape]}`,
-        `Length: ${length} seconds`,
-        `Format: ${format.toUpperCase()}`,
-        `Time:   ${new Date(now).toUTCString()}`,
-      ].join('\n'),
+  const now = new Date();
+  await db.send(
+    new PutItemCommand({
+      TableName: process.env.TABLE_NAME,
+      Item: {
+        day: { S: ukDay.format(now) },
+        id: { S: `${now.toISOString()}#${randomUUID().slice(0, 8)}` },
+        shape: { S: shape },
+        length: { N: String(length) },
+        format: { S: format },
+        expires: { N: String(Math.floor(now.getTime() / 1000) + KEEP_DAYS * 86400) },
+      },
     })
   );
 
