@@ -2,12 +2,26 @@ import { useEffect, useRef, useState } from 'react';
 import { ASPECTS, createBlurredBackground, drawFrame, rotationPeriod } from './render';
 import { pickVideoFormat, recordCanvas } from './video';
 import { notifyVideoCreated } from './notify';
-import { DownloadIcon, VideoIcon } from './icons';
-import { LengthPicker, ShapePicker } from './Choices';
+import { DownloadIcon } from './icons';
+import { LengthPicker, ShapePicker, StylePicker } from './Choices';
 
 export const LENGTHS = [5, 10, 15, 30, 60]; // seconds
 const DEFAULT_LENGTH = 10;
 const DEFAULT_ASPECT = '9x16'; // Reels, TikTok and Stories
+export const STYLES = [
+  { id: 'sleeve', label: 'Sleeve and record' },
+  { id: 'record', label: 'Record only' },
+];
+
+// Hands the finished video to the browser's download manager without a second click.
+function saveFile({ url, filename }) {
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+}
 
 export default function Player({ src, onReplace, onRemove }) {
   const canvasRef = useRef(null);
@@ -16,6 +30,7 @@ export default function Player({ src, onReplace, onRemove }) {
   const [length, setLength] = useState(DEFAULT_LENGTH);
   const [aspectId, setAspectId] = useState(DEFAULT_ASPECT);
   const aspect = ASPECTS.find((a) => a.id === aspectId);
+  const [styleId, setStyleId] = useState('sleeve');
   const [recording, setRecording] = useState(false);
   const [video, setVideo] = useState(null); // { url, filename, length }
   const [error, setError] = useState('');
@@ -24,6 +39,9 @@ export default function Player({ src, onReplace, onRemove }) {
   // The preview spins at the same speed the video will, so read the period on every frame.
   const periodRef = useRef(rotationPeriod(DEFAULT_LENGTH * 1000));
   periodRef.current = rotationPeriod(length * 1000);
+  // Likewise the style, so switching it doesn't restart the animation.
+  const drawOptionsRef = useRef(null);
+  drawOptionsRef.current = { sleeve: styleId === 'sleeve' };
 
   useEffect(() => {
     let cancelled = false;
@@ -52,7 +70,7 @@ export default function Player({ src, onReplace, onRemove }) {
     const tick = (now) => {
       angle += ((now - last) / periodRef.current) * Math.PI * 2;
       last = now;
-      drawFrame(ctx, image, background, angle);
+      drawFrame(ctx, image, background, angle, drawOptionsRef.current);
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
@@ -70,6 +88,11 @@ export default function Player({ src, onReplace, onRemove }) {
 
   function chooseAspect(id) {
     setAspectId(id);
+    setVideo(null);
+  }
+
+  function chooseStyle(id) {
+    setStyleId(id);
     setVideo(null);
   }
 
@@ -92,10 +115,12 @@ export default function Player({ src, onReplace, onRemove }) {
 
     try {
       const blob = await recordCanvas(canvasRef.current, format, length * 1000, controller.signal);
-      setVideo({
+      const saved = {
         url: URL.createObjectURL(blob),
         filename: `vinspin-${length}s-${aspect.id}.${format.extension}`,
-      });
+      };
+      setVideo(saved);
+      saveFile(saved);
       notifyVideoCreated({ shape: aspect.id, length, format: format.extension });
     } catch (err) {
       if (hidden) setError('Recording stopped because the tab was hidden. Keep VinSpin on screen while it records.');
@@ -126,6 +151,7 @@ export default function Player({ src, onReplace, onRemove }) {
 
       <aside className="panel" aria-label="Video settings">
         <ShapePicker aspects={ASPECTS} value={aspectId} onChange={chooseAspect} disabled={recording} />
+        <StylePicker styles={STYLES} value={styleId} onChange={chooseStyle} disabled={recording} />
         {format && <LengthPicker lengths={LENGTHS} value={length} onChange={chooseLength} disabled={recording} />}
 
         <div className="panel-actions">
@@ -140,22 +166,19 @@ export default function Player({ src, onReplace, onRemove }) {
               </button>
             </>
           )}
-          {!recording && video && (
-            <>
-              <a className="button primary" href={video.url} download={video.filename}>
-                {DownloadIcon}
-                Download {extension}
-              </a>
-              <button className="button ghost" onClick={exportVideo}>
-                Record again
-              </button>
-            </>
-          )}
-          {!recording && !video && format && (
+          {!recording && format && (
             <button className="button primary" onClick={exportVideo} disabled={!image}>
-              {VideoIcon}
-              Create {length}s video
+              {DownloadIcon}
+              Download {extension}
             </button>
+          )}
+          {!recording && video && (
+            <p className="message" role="status">
+              Saved {video.filename}. Not in your downloads?{' '}
+              <a href={video.url} download={video.filename}>
+                Download again
+              </a>
+            </p>
           )}
           {!format && <p className="message">This browser can’t record video. Try Chrome or Safari.</p>}
           {format?.extension === 'webm' && (

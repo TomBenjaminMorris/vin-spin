@@ -27,6 +27,16 @@ test('every clip length holds a whole number of turns, close to 7s each', () => 
   }
 });
 
+test('the sleeve is on by default and can be switched off', async () => {
+  const user = userEvent.setup();
+  renderPlayer();
+  expect(screen.getByRole('radio', { name: /sleeve and record/i })).toBeChecked();
+
+  await user.click(screen.getByRole('radio', { name: /record only/i }));
+  expect(screen.getByRole('radio', { name: /record only/i })).toBeChecked();
+  expect(screen.getByRole('radio', { name: /sleeve and record/i })).not.toBeChecked();
+});
+
 test('choosing a shape resizes the canvas to that video size', async () => {
   const user = userEvent.setup();
   renderPlayer();
@@ -68,7 +78,7 @@ test('hiding the tab stops the recording and explains why', async () => {
   );
 
   renderPlayer();
-  const create = screen.getByRole('button', { name: /create 10s video/i });
+  const create = screen.getByRole('button', { name: /download mp4/i });
   await waitFor(() => expect(create).toBeEnabled());
   await user.click(create);
   expect(screen.getByRole('status')).toHaveTextContent(/recording 10s video/i);
@@ -79,14 +89,46 @@ test('hiding the tab stops the recording and explains why', async () => {
 
   expect(stop).toHaveBeenCalled();
   expect(await screen.findByRole('alert')).toHaveTextContent(/tab was hidden/i);
-  expect(screen.getByRole('button', { name: /create 10s video/i })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /download mp4/i })).toBeInTheDocument();
 });
 
-test('the create button reflects the chosen length', async () => {
+test('one click records the video and downloads it', async () => {
   const user = userEvent.setup();
-  renderPlayer();
-  expect(screen.getByRole('button', { name: /create 10s video/i })).toBeInTheDocument();
+  let recorder;
+  function FakeRecorder() {
+    recorder = this;
+    this.state = 'recording';
+    this.start = () => {};
+    this.stop = () => {
+      this.state = 'inactive';
+      this.ondataavailable({ data: new Blob(['video']) });
+      this.onstop();
+    };
+  }
+  FakeRecorder.isTypeSupported = (type) => type === 'video/mp4';
+  vi.stubGlobal('MediaRecorder', FakeRecorder);
+  HTMLCanvasElement.prototype.captureStream = () => ({ getTracks: () => [] });
+  vi.stubGlobal(
+    'Image',
+    class {
+      set src(_) {
+        setTimeout(() => this.onload?.());
+      }
+    }
+  );
+  const clicked = [];
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () {
+    clicked.push(this.download);
+  });
 
-  await user.click(screen.getByRole('radio', { name: '30s' }));
-  expect(screen.getByRole('button', { name: /create 30s video/i })).toBeInTheDocument();
+  renderPlayer();
+  const download = screen.getByRole('button', { name: /download mp4/i });
+  await waitFor(() => expect(download).toBeEnabled());
+  await user.click(download);
+  recorder.stop();
+
+  await waitFor(() => expect(clicked).toEqual(['vinspin-10s-9x16.mp4']));
+  expect(screen.getByRole('status')).toHaveTextContent(/saved vinspin-10s-9x16\.mp4/i);
+  expect(screen.getByRole('link', { name: /download again/i })).toHaveAttribute('download', 'vinspin-10s-9x16.mp4');
+  click.mockRestore();
 });

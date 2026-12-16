@@ -1,4 +1,4 @@
-// Radio groups drawn as tiles (shape) or a segmented bar (length).
+// Radio groups drawn as tiles (shape) or a segmented bar (style, length).
 // Real radio inputs sit over each option, so keyboard and screen-reader behaviour is native.
 
 function Choice({ name, value, checked, onChange, children }) {
@@ -44,6 +44,21 @@ export function LengthPicker({ lengths, value, onChange, disabled }) {
         {lengths.map((seconds) => (
           <Choice key={seconds} name="length" value={seconds} checked={value === seconds} onChange={onChange}>
             <span className="choice-body segmented-item">{seconds}s</span>
+          </Choice>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+export function StylePicker({ styles, value, onChange, disabled }) {
+  return (
+    <fieldset className="field" disabled={disabled}>
+      <legend className="field-label">Style</legend>
+      <div className="segmented">
+        {styles.map((style) => (
+          <Choice key={style.id} name="style" value={style.id} checked={value === style.id} onChange={onChange}>
+            <span className="choice-body segmented-item">{style.label}</span>
           </Choice>
         ))}
       </div>

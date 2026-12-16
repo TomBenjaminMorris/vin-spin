@@ -28,8 +28,12 @@ const GROUP_HEIGHT = 320;
 
 // Scales the sleeve-and-record group to fill most of the frame's width,
 // without growing too tall in a landscape frame. Whole pixels keep the sleeve's edges crisp.
-function layout(width, height) {
-  const scale = Math.min((width * 0.87) / GROUP_WIDTH, (height * 0.62) / GROUP_HEIGHT);
+// Without the sleeve, the record sits alone in the centre at a similar overall size.
+function layout(width, height, sleeve) {
+  const groupWidth = sleeve ? GROUP_WIDTH : 300;
+  const groupHeight = sleeve ? GROUP_HEIGHT : 300;
+  const fill = sleeve ? 0.87 : 0.8;
+  const scale = Math.min((width * fill) / groupWidth, (height * 0.62) / groupHeight);
   const cover = Math.round(320 * scale);
   const record = Math.round(300 * scale);
   const overlap = Math.round(70 * scale);
@@ -43,7 +47,7 @@ function layout(width, height) {
     hole: Math.round(10 * scale),
     left,
     top: centreY - cover / 2,
-    recordX: left + cover - overlap + record / 2,
+    recordX: sleeve ? left + cover - overlap + record / 2 : Math.round(width / 2),
     centreY,
   };
 }
@@ -134,9 +138,10 @@ export function createBlurredBackground(img) {
   return bg;
 }
 
-export function drawFrame(ctx, img, background, angle) {
+// `sleeve` false draws the spinning record on its own, without the cover beside it.
+export function drawFrame(ctx, img, background, angle, { sleeve = true } = {}) {
   const { width, height } = ctx.canvas;
-  const l = layout(width, height);
+  const l = layout(width, height, sleeve);
 
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, width, height);
@@ -185,5 +190,5 @@ export function drawFrame(ctx, img, background, angle) {
 
   // Sleeve, drawn last so it sits over the record. The artwork casts the shadow itself:
   // a dark backing square would show as a thin line around the edges.
-  withShadow(ctx, l.scale, () => drawSquare(ctx, img, l.left, l.top, l.cover));
+  if (sleeve) withShadow(ctx, l.scale, () => drawSquare(ctx, img, l.left, l.top, l.cover));
 }
