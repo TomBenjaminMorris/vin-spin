@@ -9,10 +9,6 @@ const SHAPES = [
   ['16x9', '16:9 landscape'],
 ];
 const LENGTHS = [5, 10, 15, 30, 60].map((s) => [String(s), `${s} seconds`]);
-const FORMATS = [
-  ['mp4', 'MP4'],
-  ['webm', 'WebM'],
-];
 
 const C = {
   page: '#eef0f2',
@@ -196,8 +192,7 @@ export function renderSummary({ day, records, history }) {
 
   const shapes = tally(records, 'shape', SHAPES);
   const lengths = tally(records, 'length', LENGTHS);
-  const formats = tally(records, 'format', FORMATS);
-  const webm = formats.find((f) => f.label === 'WebM').count;
+  const webm = records.filter((r) => r.format === 'webm').length;
 
   const dayName = longDay.format(asDate(day)).replace(',', '');
   const subject = `VinSpin: ${plural(total, 'video')} on ${dayName}`;
@@ -230,7 +225,6 @@ export function renderSummary({ day, records, history }) {
       ${weekChart(history)}
       ${section(breakdown('Shape', shapes, total))}
       ${section(breakdown('Length', lengths, total))}
-      ${section(breakdown('Format', formats, total))}
       ${webmNote(webm)}
       ${hoursChart(hours)}
       ${section(
@@ -252,7 +246,7 @@ export function renderSummary({ day, records, history }) {
     '',
     ...lines('Shape', shapes),
     ...lines('Length', lengths),
-    ...lines('Format', formats),
+    ...(webm ? [`${plural(webm, 'WebM video')} (Instagram doesn't accept WebM)`, ''] : []),
     SITE,
   ].join('\n');
 
