@@ -58,6 +58,8 @@ test('every footer link has an accessible name', () => {
     'YouTube',
     'Instagram',
     'Twitter',
+    'Buy me a coffee',
+    'Support on Ko-fi',
     'Donate Bitcoin',
     'Donate Ethereum',
     'Donate with PayPal',
