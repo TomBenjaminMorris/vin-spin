@@ -14,7 +14,7 @@ export const STEPS = [
   },
   {
     title: 'Download your video',
-    body: 'VinSpin records your artwork on a spinning vinyl record and gives you a video file, ready to post.',
+    body: 'VinSpin records your artwork on a spinning vinyl record, with or without the sleeve beside it, and gives you a video file, ready to post.',
   },
 ];
 

@@ -6,6 +6,7 @@
 
 - Upload album, EP or single cover art (PNG, JPEG or WebP). Non-square images are centre-cropped.
 - Choose a shape: 9:16 (1080×1920) for Instagram Reels, TikTok, Stories and YouTube Shorts; 4:5 (1080×1350) for the Instagram feed; 1:1 (1080×1080) for most feeds; 16:9 (1920×1080) for YouTube.
+- Choose a style: the record with the cover-art sleeve beside it, or the spinning record on its own.
 - Choose a length: 5, 10, 15, 30 or 60 seconds. The video loops.
 - Download the video. Chrome and Safari save MP4; Firefox saves WebM, which Instagram does not accept.
 - For Spotify Canvas (vertical loops of 3 to 8 seconds), choose 9:16 and 5 seconds.

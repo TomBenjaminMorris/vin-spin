@@ -74,13 +74,6 @@ export const UploadIcon = (
   </svg>
 );
 
-export const VideoIcon = (
-  <svg {...line}>
-    <rect x="2" y="6" width="14" height="12" rx="2" />
-    <path d="M22 8l-6 4 6 4V8z" />
-  </svg>
-);
-
 export const DownloadIcon = (
   <svg {...line}>
     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
