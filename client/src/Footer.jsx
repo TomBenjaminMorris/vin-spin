@@ -1,7 +1,9 @@
 import {
   BitcoinIcon,
+  CoffeeIcon,
   EthereumIcon,
   InstagramIcon,
+  KofiIcon,
   PayPalIcon,
   TwitterIcon,
   YouTubeIcon,
@@ -14,6 +16,8 @@ const FOLLOW = [
 ];
 
 const DONATE = [
+  { label: 'Buy me a coffee', href: 'https://buymeacoffee.com/tombenjaminmorris', icon: CoffeeIcon },
+  { label: 'Support on Ko-fi', href: 'https://ko-fi.com/tombenjaminmorris', icon: KofiIcon },
   {
     label: 'Donate Bitcoin',
     href: 'https://www.blockchain.com/explorer/addresses/btc/bc1q6gz57ucy3hmzrjv9k7reqmwuuretmlvfue6zuc',
