@@ -290,15 +290,52 @@
   width: 100%;
 }
 
+.field-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  /* Keep the row the same height whether or not the reset button shows */
+  min-height: 22px;
+}
+
+.slider-reset {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.slider-reset svg {
+  width: 13px;
+  height: 13px;
+}
+
+.slider-reset:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.slider-reset:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
 .field-value {
   color: var(--text);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
 }
 
-/* Zoom slider: a thin track that fills with the accent up to a round handle */
+/* Sliders: a thin track, filled with the accent between the default value and a round handle */
 
-.zoom-range {
+.range {
   --track: 6px;
   --thumb: 18px;
   display: block;
@@ -311,29 +348,33 @@
   appearance: none;
 }
 
-.zoom-range:disabled {
+.range:disabled {
   cursor: default;
 }
 
-.zoom-range::-webkit-slider-runnable-track {
+.range::-webkit-slider-runnable-track {
   height: var(--track);
   border-radius: 999px;
-  background: linear-gradient(to right, var(--accent-strong) var(--fill), var(--surface-hover) var(--fill));
+  background: linear-gradient(
+    to right,
+    var(--surface-hover) var(--from),
+    var(--accent-strong) var(--from) var(--to),
+    var(--surface-hover) var(--to)
+  );
 }
 
-.zoom-range::-moz-range-track {
+.range::-moz-range-track {
   height: var(--track);
   border-radius: 999px;
-  background: var(--surface-hover);
+  background: linear-gradient(
+    to right,
+    var(--surface-hover) var(--from),
+    var(--accent-strong) var(--from) var(--to),
+    var(--surface-hover) var(--to)
+  );
 }
 
-.zoom-range::-moz-range-progress {
-  height: var(--track);
-  border-radius: 999px;
-  background: var(--accent-strong);
-}
-
-.zoom-range::-webkit-slider-thumb {
+.range::-webkit-slider-thumb {
   width: var(--thumb);
   height: var(--thumb);
   margin-top: calc((var(--track) - var(--thumb)) / 2);
@@ -346,7 +387,7 @@
   appearance: none;
 }
 
-.zoom-range::-moz-range-thumb {
+.range::-moz-range-thumb {
   width: var(--thumb);
   height: var(--thumb);
   border: 0;
@@ -356,26 +397,26 @@
   transition: transform 0.15s ease;
 }
 
-.zoom-range:hover:not(:disabled)::-webkit-slider-thumb,
-.zoom-range:active::-webkit-slider-thumb {
+.range:hover:not(:disabled)::-webkit-slider-thumb,
+.range:active::-webkit-slider-thumb {
   transform: scale(1.15);
 }
 
-.zoom-range:hover:not(:disabled)::-moz-range-thumb,
-.zoom-range:active::-moz-range-thumb {
+.range:hover:not(:disabled)::-moz-range-thumb,
+.range:active::-moz-range-thumb {
   transform: scale(1.15);
 }
 
-.zoom-range:focus-visible {
+.range:focus-visible {
   outline: none;
 }
 
-.zoom-range:focus-visible::-webkit-slider-thumb {
+.range:focus-visible::-webkit-slider-thumb {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-.zoom-range:focus-visible::-moz-range-thumb {
+.range:focus-visible::-moz-range-thumb {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -836,11 +877,12 @@
   .button,
   .choice-body,
   .footer-item,
-  .zoom-range::-webkit-slider-thumb {
+  .slider-reset,
+  .range::-webkit-slider-thumb {
     transition: none;
   }
 
-  .zoom-range::-moz-range-thumb {
+  .range::-moz-range-thumb {
     transition: none;
   }
 }

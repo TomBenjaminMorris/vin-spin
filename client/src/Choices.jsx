@@ -1,3 +1,5 @@
+import { ResetIcon } from './icons';
+
 // Radio groups drawn as tiles (shape) or a segmented bar (style, length).
 // Real radio inputs sit over each option, so keyboard and screen-reader behaviour is native.
 
@@ -66,30 +68,55 @@ export function StylePicker({ styles, value, onChange, disabled }) {
   );
 }
 
-export function ZoomSlider({ range, value, onChange, disabled }) {
-  const percent = `${Math.round(value * 100)}%`;
-  // How far along the track the handle is, so the track can fill up to it.
-  const fill = `${((value - range.min) / (range.max - range.min)) * 100}%`;
+// A labelled slider with its current value shown at the right of the label.
+// The track fills between `range.default` and the handle, so it shows how far, and which way,
+// the value has moved. A reset button appears once it has moved.
+export function RangeSlider({ label, range, value, onChange, disabled, format }) {
+  const text = format(value);
+  const at = (v) => `${((v - range.min) / (range.max - range.min)) * 100}%`;
+  const [from, to] = value < range.default ? [at(value), at(range.default)] : [at(range.default), at(value)];
   return (
     <fieldset className="field" disabled={disabled}>
       <legend className="field-label field-label-row">
-        <span>Zoom</span>
-        <span className="field-value" aria-hidden="true">
-          {percent}
+        <span>{label}</span>
+        <span className="field-meta">
+          {value !== range.default && (
+            <button
+              type="button"
+              className="slider-reset"
+              onClick={() => onChange(range.default)}
+              aria-label={`Reset ${label.toLowerCase()}`}
+              title="Reset"
+            >
+              {ResetIcon}
+            </button>
+          )}
+          <span className="field-value" aria-hidden="true">
+            {text}
+          </span>
         </span>
       </legend>
       <input
-        className="zoom-range"
+        className="range"
         type="range"
         min={range.min}
         max={range.max}
         step={range.step}
         value={value}
-        style={{ '--fill': fill }}
-        aria-label="Zoom"
-        aria-valuetext={percent}
+        style={{ '--from': from, '--to': to }}
+        aria-label={label}
+        aria-valuetext={text}
         onChange={(event) => onChange(Number(event.target.value))}
       />
     </fieldset>
   );
 }
+
+export const formatZoom = (value) => `${Math.round(value * 100)}%`;
+
+// e.g. "Left 12%", "Centre", "Down 8%"
+export const formatOffset = (before, after) => (value) => {
+  const percent = Math.round(Math.abs(value) * 100);
+  if (percent === 0) return 'Centre';
+  return `${value < 0 ? before : after} ${percent}%`;
+};
