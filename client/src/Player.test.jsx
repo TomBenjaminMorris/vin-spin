@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import Player from './Player';
@@ -30,11 +30,22 @@ test('every clip length holds a whole number of turns, close to 7s each', () => 
 test('the sleeve is on by default and can be switched off', async () => {
   const user = userEvent.setup();
   renderPlayer();
-  expect(screen.getByRole('radio', { name: /sleeve and record/i })).toBeChecked();
+  expect(screen.getByRole('radio', { name: /sleeve \+ record/i })).toBeChecked();
 
   await user.click(screen.getByRole('radio', { name: /record only/i }));
   expect(screen.getByRole('radio', { name: /record only/i })).toBeChecked();
-  expect(screen.getByRole('radio', { name: /sleeve and record/i })).not.toBeChecked();
+  expect(screen.getByRole('radio', { name: /sleeve \+ record/i })).not.toBeChecked();
+});
+
+test('zoom starts at 100% and can be changed', () => {
+  renderPlayer();
+  const slider = screen.getByRole('slider', { name: 'Zoom' });
+  expect(slider).toHaveValue('1');
+  expect(screen.getByText('100%')).toBeInTheDocument();
+
+  fireEvent.change(slider, { target: { value: '1.25' } });
+  expect(screen.getByText('125%')).toBeInTheDocument();
+  expect(slider).toHaveAttribute('aria-valuetext', '125%');
 });
 
 test('choosing a shape resizes the canvas to that video size', async () => {

@@ -26,18 +26,27 @@ const VINYL = '#080808';
 const GROUP_WIDTH = 320 + 300 - 70;
 const GROUP_HEIGHT = 320;
 
+export const ZOOM = { min: 0.5, max: 3.5, step: 0.05, default: 1 };
+
+// How far right to shift the sleeve-and-record group, in the layout's own units (the group is 550 wide).
+const OPTICAL_NUDGE = 10;
+
 // Scales the sleeve-and-record group to fill most of the frame's width,
 // without growing too tall in a landscape frame. Whole pixels keep the sleeve's edges crisp.
 // Without the sleeve, the record sits alone in the centre at a similar overall size.
-function layout(width, height, sleeve) {
+// `zoom` scales the group from there, about the frame's centre.
+function layout(width, height, sleeve, zoom = 1) {
   const groupWidth = sleeve ? GROUP_WIDTH : 300;
   const groupHeight = sleeve ? GROUP_HEIGHT : 300;
   const fill = sleeve ? 0.87 : 0.8;
-  const scale = Math.min((width * fill) / groupWidth, (height * 0.62) / groupHeight);
+  const scale = Math.min((width * fill) / groupWidth, (height * 0.62) / groupHeight) * zoom;
   const cover = Math.round(320 * scale);
   const record = Math.round(300 * scale);
   const overlap = Math.round(70 * scale);
-  const left = Math.round((width - (cover + record - overlap)) / 2);
+  // The square sleeve looks heavier than the round record, so a group that is centred by measure
+  // reads as sitting left. Nudge it right to centre it by eye.
+  const nudge = sleeve ? OPTICAL_NUDGE * scale : 0;
+  const left = Math.round((width - (cover + record - overlap)) / 2 + nudge);
   const centreY = Math.round(height / 2);
   return {
     scale,
@@ -139,9 +148,10 @@ export function createBlurredBackground(img) {
 }
 
 // `sleeve` false draws the spinning record on its own, without the cover beside it.
-export function drawFrame(ctx, img, background, angle, { sleeve = true } = {}) {
+// `zoom` makes the sleeve and record larger or smaller (1 is the default size).
+export function drawFrame(ctx, img, background, angle, { sleeve = true, zoom = 1 } = {}) {
   const { width, height } = ctx.canvas;
-  const l = layout(width, height, sleeve);
+  const l = layout(width, height, sleeve, zoom);
 
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, width, height);

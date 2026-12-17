@@ -60,15 +60,21 @@ test('every footer link has an accessible name', () => {
     'Twitter',
     'Buy me a coffee',
     'Support on Ko-fi',
-    'Donate Bitcoin',
-    'Donate Ethereum',
     'Donate with PayPal',
   ]);
 });
 
-test('the landing page explains the tool and answers common questions', () => {
-  render(<App />);
+test('the landing page keeps the explanation and FAQ folded away until asked for', async () => {
+  const user = userEvent.setup();
+  const { container } = render(<App />);
   expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/spinning vinyl video/i);
-  expect(screen.getByRole('heading', { name: 'How it works' })).toBeInTheDocument();
-  expect(screen.getByText('Is my artwork uploaded anywhere?')).toBeInTheDocument();
+
+  // Closed, but still in the markup, so the pre-rendered page carries it for crawlers.
+  const details = container.querySelector('details.about');
+  expect(details).not.toHaveAttribute('open');
+  expect(within(details).getByText('Is my artwork uploaded anywhere?')).toBeInTheDocument();
+
+  await user.click(screen.getByText('How it works and FAQ'));
+  expect(details).toHaveAttribute('open');
+  expect(screen.getByRole('heading', { name: 'How it works' })).toBeVisible();
 });

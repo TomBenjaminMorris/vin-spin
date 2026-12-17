@@ -65,3 +65,31 @@ export function StylePicker({ styles, value, onChange, disabled }) {
     </fieldset>
   );
 }
+
+export function ZoomSlider({ range, value, onChange, disabled }) {
+  const percent = `${Math.round(value * 100)}%`;
+  // How far along the track the handle is, so the track can fill up to it.
+  const fill = `${((value - range.min) / (range.max - range.min)) * 100}%`;
+  return (
+    <fieldset className="field" disabled={disabled}>
+      <legend className="field-label field-label-row">
+        <span>Zoom</span>
+        <span className="field-value" aria-hidden="true">
+          {percent}
+        </span>
+      </legend>
+      <input
+        className="zoom-range"
+        type="range"
+        min={range.min}
+        max={range.max}
+        step={range.step}
+        value={value}
+        style={{ '--fill': fill }}
+        aria-label="Zoom"
+        aria-valuetext={percent}
+        onChange={(event) => onChange(Number(event.target.value))}
+      />
+    </fieldset>
+  );
+}
