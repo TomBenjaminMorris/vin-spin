@@ -54,7 +54,7 @@ export default function App() {
       <header className="header">
         <a className="brand" href="/">
           {RecordIcon}
-          VinSpin
+          <span className="brand-name">VinSpin</span>
         </a>
       </header>
 

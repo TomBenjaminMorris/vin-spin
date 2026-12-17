@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { ASPECTS, createBlurredBackground, drawFrame, rotationPeriod } from './render';
+import { ASPECTS, ZOOM, createBlurredBackground, drawFrame, rotationPeriod } from './render';
 import { pickVideoFormat, recordCanvas } from './video';
 import { notifyVideoCreated } from './notify';
 import { DownloadIcon } from './icons';
-import { LengthPicker, ShapePicker, StylePicker } from './Choices';
+import { LengthPicker, ShapePicker, StylePicker, ZoomSlider } from './Choices';
 
 export const LENGTHS = [5, 10, 15, 30, 60]; // seconds
 const DEFAULT_LENGTH = 10;
 const DEFAULT_ASPECT = '9x16'; // Reels, TikTok and Stories
 export const STYLES = [
-  { id: 'sleeve', label: 'Sleeve and record' },
-  { id: 'record', label: 'Record only' },
+  { id: 'sleeve', label: 'Sleeve + Record' },
+  { id: 'record', label: 'Record Only' },
 ];
 
 // Hands the finished video to the browser's download manager without a second click.
@@ -31,6 +31,7 @@ export default function Player({ src, onReplace, onRemove }) {
   const [aspectId, setAspectId] = useState(DEFAULT_ASPECT);
   const aspect = ASPECTS.find((a) => a.id === aspectId);
   const [styleId, setStyleId] = useState('sleeve');
+  const [zoom, setZoom] = useState(ZOOM.default);
   const [recording, setRecording] = useState(false);
   const [video, setVideo] = useState(null); // { url, filename, length }
   const [error, setError] = useState('');
@@ -39,9 +40,9 @@ export default function Player({ src, onReplace, onRemove }) {
   // The preview spins at the same speed the video will, so read the period on every frame.
   const periodRef = useRef(rotationPeriod(DEFAULT_LENGTH * 1000));
   periodRef.current = rotationPeriod(length * 1000);
-  // Likewise the style, so switching it doesn't restart the animation.
+  // Likewise the style and zoom, so changing them doesn't restart the animation.
   const drawOptionsRef = useRef(null);
-  drawOptionsRef.current = { sleeve: styleId === 'sleeve' };
+  drawOptionsRef.current = { sleeve: styleId === 'sleeve', zoom };
 
   useEffect(() => {
     let cancelled = false;
@@ -93,6 +94,11 @@ export default function Player({ src, onReplace, onRemove }) {
 
   function chooseStyle(id) {
     setStyleId(id);
+    setVideo(null);
+  }
+
+  function chooseZoom(value) {
+    setZoom(value);
     setVideo(null);
   }
 
@@ -152,6 +158,7 @@ export default function Player({ src, onReplace, onRemove }) {
       <aside className="panel" aria-label="Video settings">
         <ShapePicker aspects={ASPECTS} value={aspectId} onChange={chooseAspect} disabled={recording} />
         <StylePicker styles={STYLES} value={styleId} onChange={chooseStyle} disabled={recording} />
+        <ZoomSlider range={ZOOM} value={zoom} onChange={chooseZoom} disabled={recording} />
         {format && <LengthPicker lengths={LENGTHS} value={length} onChange={chooseLength} disabled={recording} />}
 
         <div className="panel-actions">
@@ -193,7 +200,7 @@ export default function Player({ src, onReplace, onRemove }) {
 
         <div className="panel-image">
           <button className="button ghost" onClick={onReplace} disabled={recording}>
-            Change image
+            Change Image
           </button>
           <button className="button ghost" onClick={onRemove} disabled={recording}>
             Remove
