@@ -27,6 +27,9 @@ const GROUP_WIDTH = 320 + 300 - 70;
 const GROUP_HEIGHT = 320;
 
 export const ZOOM = { min: 0.5, max: 3.5, step: 0.05, default: 1 };
+// Shifts the group across or down the frame, as a share of its width or height:
+// -0.5 puts the group's centre on the left (or top) edge, 0.5 on the right (or bottom).
+export const POSITION = { min: -0.5, max: 0.5, step: 0.01, default: 0 };
 
 // How far right to shift the sleeve-and-record group, in the layout's own units (the group is 550 wide).
 const OPTICAL_NUDGE = 10;
@@ -34,8 +37,8 @@ const OPTICAL_NUDGE = 10;
 // Scales the sleeve-and-record group to fill most of the frame's width,
 // without growing too tall in a landscape frame. Whole pixels keep the sleeve's edges crisp.
 // Without the sleeve, the record sits alone in the centre at a similar overall size.
-// `zoom` scales the group from there, about the frame's centre.
-function layout(width, height, sleeve, zoom = 1) {
+// `zoom` scales the group from there, about the frame's centre, and `x`/`y` move it (see POSITION).
+function layout(width, height, sleeve, zoom = 1, x = 0, y = 0) {
   const groupWidth = sleeve ? GROUP_WIDTH : 300;
   const groupHeight = sleeve ? GROUP_HEIGHT : 300;
   const fill = sleeve ? 0.87 : 0.8;
@@ -46,8 +49,9 @@ function layout(width, height, sleeve, zoom = 1) {
   // The square sleeve looks heavier than the round record, so a group that is centred by measure
   // reads as sitting left. Nudge it right to centre it by eye.
   const nudge = sleeve ? OPTICAL_NUDGE * scale : 0;
-  const left = Math.round((width - (cover + record - overlap)) / 2 + nudge);
-  const centreY = Math.round(height / 2);
+  const shiftX = x * width;
+  const left = Math.round((width - (cover + record - overlap)) / 2 + nudge + shiftX);
+  const centreY = Math.round(height / 2 + y * height);
   return {
     scale,
     cover,
@@ -56,7 +60,7 @@ function layout(width, height, sleeve, zoom = 1) {
     hole: Math.round(10 * scale),
     left,
     top: centreY - cover / 2,
-    recordX: sleeve ? left + cover - overlap + record / 2 : Math.round(width / 2),
+    recordX: sleeve ? left + cover - overlap + record / 2 : Math.round(width / 2 + shiftX),
     centreY,
   };
 }
@@ -149,9 +153,10 @@ export function createBlurredBackground(img) {
 
 // `sleeve` false draws the spinning record on its own, without the cover beside it.
 // `zoom` makes the sleeve and record larger or smaller (1 is the default size).
-export function drawFrame(ctx, img, background, angle, { sleeve = true, zoom = 1 } = {}) {
+// `x` and `y` move them across and down the frame (0 is centred; see POSITION).
+export function drawFrame(ctx, img, background, angle, { sleeve = true, zoom = 1, x = 0, y = 0 } = {}) {
   const { width, height } = ctx.canvas;
-  const l = layout(width, height, sleeve, zoom);
+  const l = layout(width, height, sleeve, zoom, x, y);
 
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, width, height);

@@ -48,6 +48,38 @@ test('zoom starts at 100% and can be changed', () => {
   expect(slider).toHaveAttribute('aria-valuetext', '125%');
 });
 
+test('the sleeve and record start centred and can be moved across and down', () => {
+  renderPlayer();
+  const across = screen.getByRole('slider', { name: 'Horizontal' });
+  const down = screen.getByRole('slider', { name: 'Vertical' });
+  expect(across).toHaveAttribute('aria-valuetext', 'Centre');
+  expect(down).toHaveAttribute('aria-valuetext', 'Centre');
+
+  fireEvent.change(across, { target: { value: '-0.12' } });
+  fireEvent.change(down, { target: { value: '-0.08' } }); // left is down
+  expect(across).toHaveAttribute('aria-valuetext', 'Left 12%');
+  expect(down).toHaveAttribute('aria-valuetext', 'Down 8%');
+  expect(screen.getByText('Left 12%')).toBeInTheDocument();
+});
+
+test('each slider gets a reset button once moved, which puts it back to its default', async () => {
+  const user = userEvent.setup();
+  renderPlayer();
+  expect(screen.queryByRole('button', { name: /^reset/i })).not.toBeInTheDocument();
+
+  fireEvent.change(screen.getByRole('slider', { name: 'Zoom' }), { target: { value: '2' } });
+  fireEvent.change(screen.getByRole('slider', { name: 'Vertical' }), { target: { value: '0.3' } }); // up 30%
+  expect(screen.getAllByRole('button', { name: /^reset/i })).toHaveLength(2);
+
+  await user.click(screen.getByRole('button', { name: 'Reset zoom' }));
+  expect(screen.getByRole('slider', { name: 'Zoom' })).toHaveValue('1');
+  expect(screen.getByRole('slider', { name: 'Vertical' })).toHaveValue('0.3');
+  expect(screen.queryByRole('button', { name: 'Reset zoom' })).not.toBeInTheDocument();
+
+  await user.click(screen.getByRole('button', { name: 'Reset vertical' }));
+  expect(screen.getByRole('slider', { name: 'Vertical' })).toHaveValue('0');
+});
+
 test('choosing a shape resizes the canvas to that video size', async () => {
   const user = userEvent.setup();
   renderPlayer();

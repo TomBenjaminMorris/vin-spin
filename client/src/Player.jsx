@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { ASPECTS, ZOOM, createBlurredBackground, drawFrame, rotationPeriod } from './render';
+import { ASPECTS, POSITION, ZOOM, createBlurredBackground, drawFrame, rotationPeriod } from './render';
 import { pickVideoFormat, recordCanvas } from './video';
 import { notifyVideoCreated } from './notify';
 import { DownloadIcon } from './icons';
-import { LengthPicker, ShapePicker, StylePicker, ZoomSlider } from './Choices';
+import { LengthPicker, RangeSlider, ShapePicker, StylePicker, formatOffset, formatZoom } from './Choices';
 
 export const LENGTHS = [5, 10, 15, 30, 60]; // seconds
 const DEFAULT_LENGTH = 10;
@@ -32,6 +32,8 @@ export default function Player({ src, onReplace, onRemove }) {
   const aspect = ASPECTS.find((a) => a.id === aspectId);
   const [styleId, setStyleId] = useState('sleeve');
   const [zoom, setZoom] = useState(ZOOM.default);
+  const [offsetX, setOffsetX] = useState(POSITION.default);
+  const [offsetY, setOffsetY] = useState(POSITION.default);
   const [recording, setRecording] = useState(false);
   const [video, setVideo] = useState(null); // { url, filename, length }
   const [error, setError] = useState('');
@@ -40,9 +42,9 @@ export default function Player({ src, onReplace, onRemove }) {
   // The preview spins at the same speed the video will, so read the period on every frame.
   const periodRef = useRef(rotationPeriod(DEFAULT_LENGTH * 1000));
   periodRef.current = rotationPeriod(length * 1000);
-  // Likewise the style and zoom, so changing them doesn't restart the animation.
+  // Likewise the style, zoom and position, so changing them doesn't restart the animation.
   const drawOptionsRef = useRef(null);
-  drawOptionsRef.current = { sleeve: styleId === 'sleeve', zoom };
+  drawOptionsRef.current = { sleeve: styleId === 'sleeve', zoom, x: offsetX, y: offsetY };
 
   useEffect(() => {
     let cancelled = false;
@@ -97,10 +99,11 @@ export default function Player({ src, onReplace, onRemove }) {
     setVideo(null);
   }
 
-  function chooseZoom(value) {
-    setZoom(value);
+  // Each slider setting also drops a download made with the old setting.
+  const adjust = (set) => (value) => {
+    set(value);
     setVideo(null);
-  }
+  };
 
   async function exportVideo() {
     setError('');
@@ -158,7 +161,31 @@ export default function Player({ src, onReplace, onRemove }) {
       <aside className="panel" aria-label="Video settings">
         <ShapePicker aspects={ASPECTS} value={aspectId} onChange={chooseAspect} disabled={recording} />
         <StylePicker styles={STYLES} value={styleId} onChange={chooseStyle} disabled={recording} />
-        <ZoomSlider range={ZOOM} value={zoom} onChange={chooseZoom} disabled={recording} />
+        <RangeSlider
+          label="Zoom"
+          range={ZOOM}
+          value={zoom}
+          onChange={adjust(setZoom)}
+          format={formatZoom}
+          disabled={recording}
+        />
+        <RangeSlider
+          label="Horizontal"
+          range={POSITION}
+          value={offsetX}
+          onChange={adjust(setOffsetX)}
+          format={formatOffset('Left', 'Right')}
+          disabled={recording}
+        />
+        {/* Right is up, as on a graph, so the slider shows the drawing offset (down is positive) negated */}
+        <RangeSlider
+          label="Vertical"
+          range={POSITION}
+          value={-offsetY}
+          onChange={adjust((value) => setOffsetY(-value))}
+          format={formatOffset('Down', 'Up')}
+          disabled={recording}
+        />
         {format && <LengthPicker lengths={LENGTHS} value={length} onChange={chooseLength} disabled={recording} />}
 
         <div className="panel-actions">

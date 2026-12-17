@@ -54,6 +54,13 @@ export const RecordIcon = (
   </svg>
 );
 
+export const ResetIcon = (
+  <svg {...line}>
+    <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+    <path d="M3 3v5h5" />
+  </svg>
+);
+
 export const UploadIcon = (
   <svg {...line}>
     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
